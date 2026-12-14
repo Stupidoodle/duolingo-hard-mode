@@ -1,0 +1,61 @@
+// Weekly Bun dependency and lockfile updates with a 7-day supply-chain cooldown.
+// Runs in .github/workflows/renovate.yml on Sunday evening so PRs are ready for
+// Monday's Claude review routine.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended"],
+  timezone: "Europe/Zurich",
+  minimumReleaseAge: "7 days",
+  internalChecksFilter: "strict",
+  automerge: false,
+  platformCommit: "enabled",
+  rebaseWhen: "conflicted",
+  prConcurrentLimit: 10,
+  prHourlyLimit: 0,
+  labels: ["dependencies"],
+  semanticCommits: "enabled",
+  semanticCommitType: "chore",
+
+  // Dependabot handles github-actions because GITHUB_TOKEN cannot edit workflow files.
+  "github-actions": { enabled: false },
+
+  // Weekly lockfile refresh clears transitive bun audit advisories automatically
+  // while bunfig.toml enforces minimumReleaseAge = 604800 (7 days) on transitives.
+  lockFileMaintenance: {
+    enabled: true,
+    schedule: ["* * * * 0"],
+    commitMessageAction: "refresh",
+    commitMessageTopic: "bun.lock transitive dependencies",
+  },
+
+  customManagers: [
+    {
+      customType: "regex",
+      description: "The Renovate version the workflow runs",
+      managerFilePatterns: ["/^\\.github/renovate-version$/"],
+      matchStrings: ["^(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      datasourceTemplate: "npm",
+      depNameTemplate: "renovate",
+      versioningTemplate: "semver",
+    },
+  ],
+
+  packageRules: [
+    { matchPackageNames: ["*"], semanticCommitType: "chore" },
+    {
+      matchPackageNames: ["/^@babel\\//"],
+      groupName: "babel",
+    },
+    {
+      matchDepTypes: ["devDependencies"],
+      matchUpdateTypes: ["minor", "patch", "pin", "digest"],
+      groupName: "dev-dependencies",
+    },
+    {
+      matchFileNames: [".github/renovate-version"],
+      semanticCommitType: "ci",
+      semanticCommitScope: "renovate",
+      schedule: ["* * 1-7 * 0"],
+    },
+  ],
+}

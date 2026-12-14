@@ -1,0 +1,54 @@
+name: Renovate
+
+on:
+  schedule:
+    # Sunday 22:37 CET / 23:37 CEST (avoids Monday morning GitHub Actions cron drops).
+    - cron: "37 21 * * 0"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - renovate.json5
+      - .github/renovate-version
+      - .github/workflows/renovate.yml
+
+permissions: {}
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Validate Renovate config
+        run: npx --yes --package "renovate@$(cat .github/renovate-version)" -- renovate-config-validator --strict renovate.json5
+
+  renovate:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        run: echo "renovate=$(cat .github/renovate-version)" >> "$GITHUB_OUTPUT"
+      - uses: renovatebot/github-action@0f8f1d776438c9c3eac685549bef128e74fc332d # v48.0.2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          renovate-version: ${{ steps.version.outputs.renovate }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REQUIRE_CONFIG: required
+          LOG_LEVEL: info
