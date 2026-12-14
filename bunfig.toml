@@ -1,0 +1,4 @@
+[install]
+# Supply-chain cooldown: require every direct and transitive package to be at
+# least 7 days old (604800 seconds) before resolving into bun.lock.
+minimumReleaseAge = 604800
