@@ -4,7 +4,7 @@
 	"type": "module",
 	"description": "Local-only dev tooling. Kept out of the root package.json so the extension's install, audit and CI stay untouched.",
 	"dependencies": {
-		"@puppeteer/browsers": "3.2.4",
+		"@puppeteer/browsers": "3.3.2",
 		"playwright-core": "^1.55.0",
 		"puppeteer-core": "25.13.0"
 	}
