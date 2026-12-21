@@ -6,6 +6,6 @@
 	"dependencies": {
 		"@puppeteer/browsers": "3.2.4",
 		"playwright-core": "^1.55.0",
-		"puppeteer-core": "25.13.0"
+		"puppeteer-core": "26.1.0"
 	}
 }
