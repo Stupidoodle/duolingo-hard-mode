@@ -55,6 +55,15 @@ jobs:
         with:
           bun-version-file: package.json
 
+      - name: Cache Bun packages
+        if: steps.version.outputs.new == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Build production
         if: steps.version.outputs.new == 'true'
         run: |
