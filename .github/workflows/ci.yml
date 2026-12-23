@@ -56,7 +56,7 @@ jobs:
       # Coverage is informational; a Codecov outage must not block merges.
       - name: Upload coverage report
         if: success()
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@v7.2.0
         with:
           fail_ci_if_error: false
           verbose: true
