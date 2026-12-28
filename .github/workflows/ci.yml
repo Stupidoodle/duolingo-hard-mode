@@ -31,22 +31,28 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       # Master Branch Protection requires this check on every PR, so keep it
       # triggered on all PRs and short-circuit quickly on docs/store-only diffs.
       - name: Check if code or build files changed
         id: changes
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          if [ "$EVENT_NAME" != "pull_request" ] || [ -z "$BASE_SHA" ]; then
+          if [ "$EVENT_NAME" != "pull_request" ] || [ -z "$PR_NUMBER" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          changed=$(git diff --name-only "$BASE_SHA...HEAD")
+          files_json=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" 2>/dev/null || true)
+          file_count=$(jq -r 'if type == "array" then length else 0 end' <<< "$files_json" 2>/dev/null || echo 0)
+          if [ "$file_count" -eq 0 ] || [ "$file_count" -ge 100 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(jq -r '.[] | .filename, (.previous_filename // empty)' <<< "$files_json")
           if grep -qE '^(src/|tests/|scripts/|icons/|manifest\.json$|package\.json$|bun\.lock$|webpack.*\.js$|jest\.(config|setup)\.cjs$|babel\.config\.js$|\.github/workflows/ci\.yml$)' <<< "$changed"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
