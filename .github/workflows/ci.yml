@@ -3,6 +3,19 @@ name: CI
 on:
   push:
     branches: [ master ]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'icons/**'
+      - 'manifest.json'
+      - 'package.json'
+      - 'bun.lock'
+      - 'webpack*.js'
+      - 'jest.config.cjs'
+      - 'jest.setup.cjs'
+      - 'babel.config.js'
+      - '.github/workflows/ci.yml'
   pull_request:
     branches: [ master ]
   workflow_dispatch:
@@ -13,24 +26,55 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-slim
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      # Master Branch Protection requires this check on every PR, so keep it
+      # triggered on all PRs and short-circuit quickly on docs/store-only diffs.
+      - name: Check if code or build files changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ] || [ -z "$PR_NUMBER" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files_json=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" 2>/dev/null || true)
+          file_count=$(jq -r 'if type == "array" then length else 0 end' <<< "$files_json" 2>/dev/null || echo 0)
+          if [ "$file_count" -eq 0 ] || [ "$file_count" -ge 100 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(jq -r '.[] | .filename, (.previous_filename // empty)' <<< "$files_json")
+          if grep -qE '^(src/|tests/|scripts/|icons/|manifest\.json$|package\.json$|bun\.lock$|webpack.*\.js$|jest\.(config|setup)\.cjs$|babel\.config\.js$|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No code/test/build files changed; skipping build-and-test."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # jest and webpack still run on Node; bun installs and drives them.
       - name: Setup Node.js
+        if: steps.changes.outputs.run == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - name: Setup Bun
+        if: steps.changes.outputs.run == 'true'
         uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
 
       - name: Cache Bun packages
+        if: steps.changes.outputs.run == 'true'
         uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
@@ -38,24 +82,37 @@ jobs:
           restore-keys: |
             bun-${{ runner.os }}-${{ runner.arch }}-
 
+      - name: Cache Jest transforms
+        if: steps.changes.outputs.run == 'true'
+        uses: actions/cache@v6
+        with:
+          path: .jest-cache
+          key: jest-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'babel.config.js', 'jest.config.cjs') }}
+          restore-keys: |
+            jest-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Install dependencies
+        if: steps.changes.outputs.run == 'true'
         run: bun install --frozen-lockfile
 
       - name: Run tests with coverage
+        if: steps.changes.outputs.run == 'true'
         run: bun run test
 
       - name: Build production bundle
+        if: steps.changes.outputs.run == 'true'
         run: bun run build
 
       # Mozilla's addons-linter, the check AMO runs on every upload.
       - name: Lint the Firefox package
+        if: steps.changes.outputs.run == 'true'
         run: |
           bun scripts/build-firefox.js
           bun x web-ext@10.7.0 lint --source-dir build/firefox --warnings-as-errors
 
       # Coverage is informational; a Codecov outage must not block merges.
       - name: Upload coverage report
-        if: success()
+        if: success() && steps.changes.outputs.run == 'true'
         uses: codecov/codecov-action@v7.2.0
         with:
           fail_ci_if_error: false
