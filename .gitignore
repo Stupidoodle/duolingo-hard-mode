@@ -145,3 +145,6 @@ build/
 
 # Browsers downloaded by @puppeteer/browsers for local Firefox testing
 .browsers/
+
+# Jest transform cache
+.jest-cache/

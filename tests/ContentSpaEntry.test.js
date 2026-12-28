@@ -13,8 +13,17 @@
  * even though construction fails on the missing bank — and the guard at the top
  * of enforceTyping then skips it forever.
  */
+import { ChallengeFactory } from "../src/ChallengeFactory.js";
 import "../src/content.js";
 import { stopContentScript } from "./helpers/contentScript.js";
+
+describe("Content bootstrap", () => {
+	test("registers 'translate', 'tapComplete' and 'listenTap' challenge types", () => {
+		expect(ChallengeFactory.registry.has("translate")).toBe(true);
+		expect(ChallengeFactory.registry.has("tapComplete")).toBe(true);
+		expect(ChallengeFactory.registry.has("listenTap")).toBe(true);
+	});
+});
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 

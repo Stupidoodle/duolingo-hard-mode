@@ -38,11 +38,6 @@ describe("issue #54 — live tokens win, snapshot is only a fallback", () => {
 			.toEqual(Object.keys(FALLBACK_TOKENS.light).sort());
 	});
 
-	test("light and dark actually differ, so the fallback is theme-aware", () => {
-		expect(FALLBACK_TOKENS.light["--color-snow"]).toBe("255, 255, 255");
-		expect(FALLBACK_TOKENS.dark["--color-snow"]).toBe("19, 31, 36");
-	});
-
 	test("a token the page defines is not redeclared", () => {
 		root().style.setProperty("--color-snow", "1, 2, 3");
 

@@ -3,11 +3,23 @@ name: "CodeQL Analysis"
 on:
   push:
     branches: [ master ]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'bun.lock'
+      - '.github/workflows/codeql-analysis.yml'
+  # Master Branch Protection requires CodeQL on every PR; keep pull_request unfiltered.
   pull_request:
     branches: [ master ]
   schedule:
     - cron: '0 0 * * 0'
   workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:

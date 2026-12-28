@@ -120,7 +120,6 @@ describe("Challenge Div Tests", () => {
 			challenge.handleKeyEvent(spaceEvent);
 			expect(selectSpy).toHaveBeenCalledWith("re");
 			expect(challenge.elements.inputField.value.endsWith(" ")).toBe(true);
-			expect(challenge.handleSpace).toBe(challenge.handleSpace);
 		});
 
 		test("handleApostrophe sets red border when input word not found", () => {
@@ -214,7 +213,7 @@ describe("Challenge Div Tests", () => {
 			expect(challenge.elements.inputField.value).toBe("you'r");
 		});
 
-		test("handleKeyEvent for apostrophe works correctly", () => {
+		test("handleKeyEvent for space after contraction selects both parts", () => {
 			challenge.elements.inputField.value = "you're";
 			const selectSpy = jest.spyOn(challenge.remainingChoices, "selectWord").mockImplementation((word) => {
 				const btn = document.createElement("button");
@@ -228,7 +227,7 @@ describe("Challenge Div Tests", () => {
 			expect(challenge.elements.inputField.value.endsWith(" ")).toBe(true);
 		});
 
-		test("handleKeyEvent for apostrophe works correctly", () => {
+		test("handleKeyEvent for apostrophe appends apostrophe to input", () => {
 			challenge.elements.inputField.value = "you";
 			const apostropheEvent = new KeyboardEvent("keydown", { key: "'" });
 			challenge.handleKeyEvent(apostropheEvent);
