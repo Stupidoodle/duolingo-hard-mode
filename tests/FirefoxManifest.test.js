@@ -1,4 +1,6 @@
 /**
+ * @jest-environment node
+ *
  * The Firefox package is generated from the Chrome manifest at build time, so
  * the version keeps a single source and the Chrome build never changes.
  */
